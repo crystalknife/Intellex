@@ -1,383 +1,118 @@
-# Intellex
-
 <p align="center">
-
-<img src="assets/logo/logo.png" alt="Intellex Logo" width="160"/>
-
+  <img src="assets/logo/logo.png" alt="Intellex logo" width="120"/>
 </p>
 
-<h1 align="center">
-Intellex
-</h1>
+<h1 align="center">Intellex</h1>
+
+<p align="center"><b>A news intelligence platform: it turns scattered articles into clustered, searchable events.</b></p>
 
 <p align="center">
-<b>Transform Information into Intelligence.</b>
-</p>
-
-<p align="center">
-
-A modern, open-source <b>News Intelligence Operating System</b> that transforms fragmented information into structured, searchable intelligence.
-
+  <a href="https://github.com/crystalknife/Intellex/actions"><img alt="Backend CI" src="https://github.com/crystalknife/Intellex/actions/workflows/backend-ci.yml/badge.svg"></a>
+  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green">
 </p>
 
 ---
 
-## Overview
+Most news apps show articles in the order they were published. Intellex answers a different question: **what is actually happening?** It collects articles from many RSS sources, cleans and de-duplicates them, extracts the people, organizations and keywords in each one, and groups related articles into events you can browse and search.
 
-Intellex is an AI-powered News Intelligence Operating System designed to help users understand information instead of simply consuming it.
+## What it does
 
-Traditional news platforms present isolated articles in chronological order.
+| Area | What is implemented (v0.1) |
+|---|---|
+| **Ingestion** | Multi-source RSS collection on a background schedule or on demand, with sources managed through the API |
+| **Processing pipeline** | Normalization, duplicate detection (RapidFuzz), entity and keyword extraction (spaCy), keyword-overlap event clustering |
+| **API** | FastAPI REST API for events, documents, search, sources, feeds, collections, analytics and organizations, with OpenAPI docs |
+| **Auth and tenancy** | JWT authentication with bcrypt password hashing; each organization's documents and events are kept separate (covered by isolation tests) |
+| **Live updates** | Server-Sent Events push ingestion progress to the dashboard, so it refreshes when new data lands instead of polling |
+| **AI workspace** | Optional LLM features through OpenRouter, with an ordered list of fallback models when one is rate-limited or unavailable |
+| **Storage** | SQLite for zero-config local development, PostgreSQL in Docker (SQLAlchemy) |
+| **Quality** | pytest suite (auth, organization isolation, AI fallback) and a GitHub Actions pipeline that tests the backend and builds its Docker image |
+| **Dashboard** | Next.js web dashboard for events, documents, sources, analytics and settings |
 
-Intellex continuously collects information from multiple sources, normalizes it, extracts meaningful entities and keywords, clusters related stories into events, and presents them through a calm, intelligence-focused interface.
+## Architecture
 
-Rather than asking:
-
-> **"What was published today?"**
-
-Intellex helps answer:
-
-> **"What is actually happening?"**
-
----
-
-## Vision
-
-Intellex is built around one simple idea:
-
-> **Transform Information into Intelligence.**
-
-Information alone is not intelligence.
-
-Understanding emerges when information is organized, connected, and explored through relationships.
-
-Intellex aims to become an operating system for intelligence—not simply another news reader.
-
-Read the complete vision:
-
-➡️ **[Project Vision](docs/PROJECT_VISION.md)**
-
----
-
-# Features
-
-Current v0.1 includes:
-
-- Multi-source RSS ingestion
-- Event clustering
-- Document normalization
-- Entity extraction
-- Keyword extraction
-- Search
-- Source management
-- Dynamic RSS feed configuration
-- Manual ingestion trigger
-- Responsive Intelligence Dashboard
-- Event detail pages
-- Document browser
-- Source analytics
-- Settings page
-- REST API powered by FastAPI
-- Modern Next.js frontend
-
----
-
-# Screenshots
-
-> Screenshots will be added in future releases.
-
-```
-assets/screenshots/
+```text
+RSS sources
+    │  scheduled or manual collection
+    ▼
+Ingestion pipeline ── normalize ─► de-duplicate ─► entities + keywords (spaCy) ─► cluster into events
+    │
+    ▼
+PostgreSQL / SQLite  (SQLAlchemy, per-organization data)
+    │
+    ▼
+FastAPI  ── REST API (JWT) ── SSE live channel ── AI workspace (OpenRouter, model failover)
+    │
+    ▼
+Next.js dashboard
 ```
 
----
+More detail: [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md) · [AI model fallback](intellex-backend/docs/AI_FALLBACK.md)
 
-# Architecture
+## Quickstart
 
-```
-RSS Sources
-      │
-      ▼
-Collection
-      │
-      ▼
-Normalization
-      │
-      ▼
-Entity Extraction
-      │
-      ▼
-Keyword Extraction
-      │
-      ▼
-Event Clustering
-      │
-      ▼
-SQLite Database
-      │
-      ▼
-FastAPI Backend
-      │
-      ▼
-Next.js Frontend
-```
-
-A more detailed explanation is available here:
-
-➡️ **[Architecture Documentation](docs/ARCHITECTURE.md)**
-
----
-
-# Tech Stack
-
-## Backend
-
-- Python
-- FastAPI
-- SQLAlchemy
-- SQLite
-- Feedparser
-- spaCy
-- APScheduler
-
-## Frontend
-
-- Next.js
-- React
-- TypeScript
-- Tailwind CSS
-- TanStack Query
-- Axios
-- Framer Motion
-- shadcn/ui
-
----
-
-# Repository Structure
-
-```
-Intellex/
-
-├── assets/
-│   ├── banners/
-│   ├── diagrams/
-│   ├── logo/
-│   └── screenshots/
-│
-├── docs/
-│   ├── API.md
-│   ├── ARCHITECTURE.md
-│   ├── DESIGN_SYSTEM.md
-│   ├── DEVELOPMENT.md
-│   └── PROJECT_VISION.md
-│
-├── intellex-backend/
-│
-├── intellex-frontend/
-│
-├── CHANGELOG.md
-├── CONTRIBUTING.md
-├── ROADMAP.md
-├── SECURITY.md
-├── CODE_OF_CONDUCT.md
-└── README.md
-```
-
----
-
-# Getting Started
-
-## Clone the repository
+### Option 1: everything in Docker (PostgreSQL, backend, dashboard)
 
 ```bash
 git clone https://github.com/crystalknife/Intellex.git
-
-cd Intellex
+cd Intellex/intellex-backend
+# create .env with at least JWT_SECRET (generate one with:
+#   python -c "import secrets; print(secrets.token_urlsafe(48))")
+docker compose up --build
 ```
 
----
+Dashboard: http://localhost:3000 · API: http://localhost:8000 · API docs: http://localhost:8000/docs
 
-# Backend Setup
+### Option 2: run the backend locally (SQLite, no database setup)
 
 ```bash
-cd intellex-backend
-
+cd Intellex/intellex-backend
 python -m venv venv
-
-venv\Scripts\activate
-
+venv\Scripts\activate            # macOS/Linux: source venv/bin/activate
 pip install -r backend/requirements.txt
-
-copy backend\.env.example backend\.env
-
+copy backend\.env.example backend\.env   # macOS/Linux: cp backend/.env.example backend/.env
 uvicorn backend.app.api.app:app --reload --app-dir .
 ```
 
-The backend will be available at:
-
-```
-http://localhost:8000
-```
-
----
-
-# Frontend Setup
+Then start the dashboard:
 
 ```bash
-cd intellex-frontend/frontend
-
+cd Intellex/intellex-frontend/frontend
 npm install
-
 npm run dev
 ```
 
-The frontend will be available at:
+The AI workspace is optional: set `OPENROUTER_API_KEY` (and optionally `OPENROUTER_MODELS`, an ordered fallback list) in `.env`. Everything else works without it.
 
-```
-http://localhost:3000
-```
+### Run the tests
 
----
-
-# API Documentation
-
-Once the backend is running:
-
-Swagger UI
-
-```
-http://localhost:8000/docs
+```bash
+cd Intellex/intellex-backend
+pip install -r backend/requirements-dev.txt
+pytest backend/tests -v
 ```
 
-ReDoc
+## Repository layout
 
-```
-http://localhost:8000/redoc
-```
-
-Additional API documentation:
-
-➡️ **[API Documentation](docs/API.md)**
-
----
-
-# Documentation
-
-Project documentation is available inside the **docs/** directory.
-
-- 📘 [Architecture](docs/ARCHITECTURE.md)
-- 🎨 [Design System](docs/DESIGN_SYSTEM.md)
-- 🛠️ [Development Guide](docs/DEVELOPMENT.md)
-- 🌐 [API Documentation](docs/API.md)
-- 🚀 [Project Vision](docs/PROJECT_VISION.md)
-
----
-
-# Roadmap
-
-Upcoming milestones include:
-
-- AI Workspace
-- Timeline Intelligence
-- Collections
-- Semantic Search
-- Knowledge Graph
-- Vector Search
-- Authentication
-- User Accounts
-- Plugin Architecture
-- PostgreSQL Support
-- Docker Deployment
-- Cloud Deployment
-
-Complete roadmap:
-
-➡️ **[ROADMAP.md](ROADMAP.md)**
-
----
-
-# Contributing
-
-Contributions, ideas, bug reports, and feature requests are welcome.
-
-Before contributing, please read:
-
-- [CONTRIBUTING.md](CONTRIBUTING.md)
-- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
-
----
-
-# Security
-
-If you discover a security issue, please review:
-
-➡️ **[SECURITY.md](SECURITY.md)**
-
----
-
-# Changelog
-
-Project history is maintained in:
-
-➡️ **[CHANGELOG.md](CHANGELOG.md)**
-
----
-
-# Design Philosophy
-
-Intellex follows one guiding principle:
-
-> **Designed. Never Decorated. Quiet Confidence.**
-
-The interface should disappear behind the information.
-
-Every design decision prioritizes clarity over decoration.
-
----
-
-# Project Status
-
-**Current Release**
-
-```
-v0.1.0
+```text
+intellex-backend/     FastAPI app, ingestion pipeline, database layer, tests, Dockerfile, docker-compose.yml
+intellex-frontend/    Next.js dashboard
+docs/                 Architecture, API, development guide, design system, vision
+assets/               Logo and banners
 ```
 
-Current focus:
+## Roadmap
 
-- Stabilizing the MVP
-- Improving ingestion quality
-- Expanding intelligence features
-- Preparing for AI-powered workflows
+Next up: semantic and vector search, timeline views of how a story develops, a knowledge graph of entities, and cloud deployment. See [ROADMAP.md](ROADMAP.md).
 
----
+## Contributing and security
 
-# License
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report security issues as described in [SECURITY.md](SECURITY.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
-This project is licensed under the MIT License.
+## License
 
-See the **LICENSE** file for details.
+MIT. See [LICENSE](LICENSE).
 
----
-
-# Acknowledgements
-
-Intellex draws inspiration from modern engineering and design practices found in projects such as:
-
-- Apple
-- Linear
-- Vercel
-- GitHub
-- Notion
-- Stripe
-
-while maintaining its own product philosophy and long-term vision.
-
----
-
-# Final Thought
-
-The internet produces more information every day.
-
-Intellex exists to help people make sense of it.
-
-> **Transform Information into Intelligence.**
+Built by [Balasubrahmanya A G](https://github.com/crystalknife).
